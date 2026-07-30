@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fisio Domiciliar · Gestão de Pacientes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #f6faf7;
+    --paper: #ffffff;
+    --ink: #1e2b23;
+    --ink-soft: #55665c;
+    --forest: #2f5f45;
+    --forest-deep: #234a35;
+    --sage-solid: #8fbfa0;
+    --mint: #dcefe1;
+    --mint-soft: #eef7f0;
+    --line: #d9ebdf;
+    --danger: #b0503f;
+    --shadow: 0 1px 2px rgba(35,74,53,.06), 0 8px 24px -12px rgba(35,74,53,.18);
+    --radius: 14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Inter',system-ui,-apple-system,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.display{
+    font-family:'Fraunces',Georgia,serif;
+    font-weight:600;
+    letter-spacing:-0.01em;
+  }
+  .mono{font-family:'IBM Plex Mono',monospace;}
+
+  .app{display:flex; min-height:100vh;}
+  .sidebar{
+    width:236px; flex-shrink:0;
+    background:linear-gradient(180deg, var(--forest-deep), var(--forest) 70%);
+    color:#eef7f0;
+    display:flex; flex-direction:column;
+    padding:26px 16px;
+    position:sticky; top:0; height:100vh;
+  }
+  .brand{display:flex; align-items:center; gap:10px; padding:0 8px 22px 8px; border-bottom:1px solid rgba(255,255,255,.14); margin-bottom:18px;}
+  .brand svg{flex-shrink:0;}
+  .brand-text{line-height:1.15;}
+  .brand-text strong{display:block; font-family:'Fraunces',serif; font-size:16.5px; font-weight:600;}
+  .brand-text span{display:block; font-size:11px; color:#bfe0cc; letter-spacing:.03em;}
+
+  nav.tabs{display:flex; flex-direction:column; gap:3px;}
+  .tab-btn{
+    display:flex; align-items:center; gap:11px;
+    background:none; border:none; color:#dcefe1;
+    font-family:'Inter',sans-serif; font-size:14.5px; font-weight:500;
+    padding:10px 12px; border-radius:9px; cursor:pointer;
+    text-align:left; width:100%;
+    transition:background .15s ease, color .15s ease;
+  }
+  .tab-btn svg{opacity:.85; flex-shrink:0;}
+  .tab-btn:hover{background:rgba(255,255,255,.08);}
+  .tab-btn.active{background:#eef7f0; color:var(--forest-deep); font-weight:600;}
+  .tab-btn.active svg{opacity:1;}
+  .sidebar-foot{margin-top:auto; padding:14px 10px 4px; font-size:11px; color:#a9d4b8; border-top:1px solid rgba(255,255,255,.14);}
+
+  main.content{flex:1; padding:34px 40px 60px; max-width:1180px;}
+  .view{display:none; animation:fadeIn .25s ease;}
+  .view.active{display:block;}
+  @keyframes fadeIn{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;}}
+
+  .view-header{display:flex; align-items:flex-end; justify-content:space-between; margin-bottom:22px; gap:16px; flex-wrap:wrap;}
+  .view-header h1{font-size:28px; margin:0 0 4px;}
+  .view-header p{margin:0; color:var(--ink-soft); font-size:14px;}
+
+  .card{background:var(--paper); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow);}
+  .card-pad{padding:22px 24px;}
+
+  .btn{
+    display:inline-flex; align-items:center; gap:7px;
+    font-family:'Inter',sans-serif; font-size:13.5px; font-weight:600;
+    padding:9px 16px; border-radius:9px; border:1px solid transparent;
+    cursor:pointer; transition:filter .15s ease, background .15s ease;
+    white-space:nowrap;
+  }
+  .btn-primary{background:var(--forest); color:#fff;}
+  .btn-primary:hover{filter:brightness(1.08);}
+  .btn-ghost{background:var(--mint-soft); color:var(--forest-deep); border-color:var(--line);}
+  .btn-ghost:hover{background:var(--mint);}
+  .btn-text{background:none; color:var(--forest); padding:6px 8px;}
+  .btn-text:hover{text-decoration:underline;}
+  .btn-danger{background:#fff; color:var(--danger); border-color:#ecd2cb;}
+  .btn-danger:hover{background:#fbefec;}
+  .btn-sm{padding:6px 11px; font-size:12.5px;}
+
+  table{width:100%; border-collapse:collapse; font-size:14px;}
+  th{text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-soft); font-weight:600; padding:0 14px 10px; border-bottom:1px solid var(--line);}
+  td{padding:13px 14px; border-bottom:1px solid var(--line); vertical-align:top;}
+  tr:last-child td{border-bottom:none;}
+  .row-actions{display:flex; gap:6px; justify-content:flex-end;}
+  .empty-state{padding:46px 20px; text-align:center; color:var(--ink-soft);}
+  .empty-state .display{font-size:18px; color:var(--forest-deep); margin-bottom:6px;}
+
+  .pill{display:inline-block; padding:3px 10px; border-radius:99px; font-size:11.5px; font-weight:600;}
+  .pill-agendado{background:#e5eefc; color:#2b579b;}
+  .pill-realizado{background:var(--mint); color:var(--forest-deep);}
+  .pill-cancelado{background:#fbeaea; color:var(--danger);}
+
+  input, select, textarea{
+    width:100%; font-family:'Inter',sans-serif; font-size:14px;
+    padding:9px 11px; border:1px solid var(--line); border-radius:8px;
+    background:#fbfdfc; color:var(--ink);
+  }
+  input:focus, select:focus, textarea:focus{outline:none; border-color:var(--sage-solid); background:#fff;}
+  label{display:block; font-size:12.5px; font-weight:600; color:var(--ink-soft); margin-bottom:5px;}
+  .field{margin-bottom:14px;}
+  .field-row{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  .field-row3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px;}
+
+  .modal-backdrop{
+    display:none; position:fixed; inset:0; background:rgba(30,43,35,.42);
+    align-items:flex-start; justify-content:center; padding:40px 16px; overflow-y:auto; z-index:50;
+  }
+  .modal-backdrop.open{display:flex;}
+  .modal{background:var(--paper); width:100%; max-width:520px; border-radius:16px; box-shadow:0 30px 60px -20px rgba(0,0,0,.35); overflow:hidden;}
+  .modal.modal-wide{max-width:680px;}
+  .modal-head{display:flex; align-items:center; justify-content:space-between; padding:18px 22px; border-bottom:1px solid var(--line);}
+  .modal-head h3{margin:0; font-size:18px;}
+  .modal-close{background:none; border:none; cursor:pointer; color:var(--ink-soft); font-size:20px; line-height:1;}
+  .modal-body{padding:20px 22px; max-height:70vh; overflow-y:auto;}
+  .modal-foot{display:flex; justify-content:flex-end; gap:10px; padding:16px 22px; border-top:1px solid var(--line); background:#fbfdfc;}
+
+  .patient-picker{display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin-bottom:20px;}
+  .patient-picker select{max-width:320px;}
+  .patient-chip{display:flex; align-items:center; gap:10px; background:var(--mint-soft); border:1px solid var(--line); border-radius:11px; padding:10px 14px;}
+  .patient-chip .initials{width:34px; height:34px; border-radius:50%; background:var(--forest); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; font-family:'Fraunces',serif;}
+  .patient-chip .meta strong{display:block; font-size:14px;}
+  .patient-chip .meta span{font-size:12px; color:var(--ink-soft);}
+
+  .record-item{border:1px solid var(--line); border-radius:11px; padding:16px 18px; margin-bottom:12px; background:#fdfefe;}
+  .record-item .rec-date{font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--forest); font-weight:600; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;}
+  .record-item h4{margin:12px 0 3px; font-size:12.5px; text-transform:uppercase; letter-spacing:.04em; color:var(--ink-soft); font-family:'Inter',sans-serif; font-weight:700;}
+  .record-item p{margin:0 0 4px; font-size:14px; line-height:1.5;}
+
+  .doc-actions{display:flex; gap:10px; margin-top:22px;}
+
+  #print-area{display:none;}
+  .doc-sheet{background:#fff; max-width:720px; margin:0 auto; padding:50px 56px;}
+  .doc-logo-row{display:flex; align-items:center; gap:12px; margin-bottom:34px;}
+  .doc-logo-row .doc-clinic-name{font-family:'Fraunces',serif; font-weight:600; font-size:15px; color:var(--forest-deep);}
+  .doc-title{font-size:15px; letter-spacing:.03em; text-transform:uppercase; font-weight:700; margin-bottom:26px; color:var(--forest-deep);}
+  .doc-body p{font-size:14.5px; line-height:1.7; margin:0 0 18px;}
+  .doc-sign{margin-top:70px;}
+  .doc-sign .line{border-top:1px solid var(--ink); width:280px; margin-bottom:8px;}
+  .doc-sign strong{display:block; font-size:14px;}
+  .doc-sign span{font-size:13px; color:var(--ink-soft);}
+  .doc-report-entry{margin-bottom:16px; padding-bottom:16px; border-bottom:1px solid var(--line);}
+  .doc-report-entry:last-child{border-bottom:none;}
+  .doc-report-entry .rd{font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--forest); font-weight:600; margin-bottom:6px;}
+  .doc-report-entry h5{margin:8px 0 2px; font-size:11.5px; text-transform:uppercase; letter-spacing:.04em; color:var(--ink-soft);}
+  .doc-report-entry p{font-size:13.5px; margin:0 0 3px; line-height:1.55;}
+
+  .config-logo-preview{width:64px; height:64px; border-radius:12px; border:1px solid var(--line); display:flex; align-items:center; justify-content:center; overflow:hidden; background:var(--mint-soft);}
+  .config-logo-preview img{width:100%; height:100%; object-fit:cover;}
+  .hint{font-size:12px; color:var(--ink-soft); margin-top:4px;}
+  .toast{position:fixed; bottom:22px; right:22px; background:var(--forest-deep); color:#fff; padding:12px 18px; border-radius:10px; font-size:13.5px; box-shadow:var(--shadow); opacity:0; transform:translateY(10px); transition:.25s ease; pointer-events:none; z-index:80;}
+  .toast.show{opacity:1; transform:none;}
+
+  @media print{
+    body *{visibility:hidden;}
+    #print-area, #print-area *{visibility:visible;}
+    #print-area{display:block; position:absolute; top:0; left:0; width:100%;}
+  }
+  @media (max-width: 860px){
+    .app{flex-direction:column;}
+    .sidebar{width:100%; height:auto; position:relative; flex-direction:row; overflow-x:auto; padding:14px;}
+    .brand{display:none;}
+    nav.tabs{flex-direction:row;}
+    .tab-btn{white-space:nowrap;}
+    main.content{padding:22px 16px 50px;}
+    .field-row, .field-row3{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 44 44" fill="none">
+        <path d="M22 4C14 6 9 13 9 21c0 9 6 16 13 19 7-3 13-10 13-19 0-8-5-15-13-17Z" fill="#eef7f0" opacity=".16"/>
+        <path d="M22 5C15 7 10.5 13.5 10.5 21c0 8.5 5.7 15 11.5 17.8C27.8 36 33.5 29.5 33.5 21c0-7.5-4.5-14-11.5-16Z" stroke="#eef7f0" stroke-width="1.6"/>
+        <path d="M11 22h5.2l2.4-6 3.2 11 2.6-7.5 2 2.5h6.6" stroke="#a9d4b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </svg>
+      <div class="brand-text">
+        <strong id="brandClinicName">Fisio Domiciliar</strong>
+        <span>Gestão de pacientes</span>
+      </div>
+    </div>
+    <nav class="tabs">
+      <button class="tab-btn active" data-view="pacientes">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c0-3.6 2.5-6 5.5-6s5.5 2.4 5.5 6"/><circle cx="17" cy="7.5" r="2.4"/><path d="M14.8 20c.2-2.8 1.9-4.7 4.2-4.9"/></svg>
+        Pacientes
+      </button>
+      <button class="tab-btn" data-view="agenda">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="5" width="17" height="15" rx="2.2"/><path d="M3.5 9.5h17M8 3v3.5M16 3v3.5"/></svg>
+        Agenda
+      </button>
+      <button class="tab-btn" data-view="prontuario">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3.5h9l4 4V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4.5A1 1 0 0 1 6 3.5Z"/><path d="M9 12h6M9 15.5h6M9 8.5h3"/></svg>
+        Prontuário
+      </button>
+      <button class="tab-btn" data-view="relatorios">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 3.5h14v17H5z"/><path d="M8.5 15l2-3 2.5 2.5L17 9.5"/></svg>
+        Relatórios
+      </button>
+      <button class="tab-btn" data-view="declaracoes">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3.5h9l4 4V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4.5A1 1 0 0 1 6 3.5Z"/><path d="m9 14 2 2 4-4.5"/></svg>
+        Declarações
+      </button>
+      <button class="tab-btn" data-view="config">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 13a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.56V19.4a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1H4.6a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H10a1.7 1.7 0 0 0 1-1.56V4.6a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V10a1.7 1.7 0 0 0 1.56 1h.09a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.56 1Z"/></svg>
+        Configurações
+      </button>
+    </nav>
+    <div class="sidebar-foot">Todos os dados ficam salvos neste navegador.</div>
+  </aside>
+
+  <main class="content">
+
+    <section id="view-pacientes" class="view active">
+      <div class="view-header">
+        <div>
+          <h1>Pacientes</h1>
+          <p>Cadastro com nome, telefone e endereço de cada paciente.</p>
+        </div>
+        <button class="btn btn-primary" onclick="openPatientModal()">+ Novo paciente</button>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr><th>Nome</th><th>Telefone</th><th>Endereço</th><th></th></tr></thead>
+          <tbody id="patientsTableBody"></tbody>
+        </table>
+        <div id="patientsEmpty" class="empty-state" style="display:none;">
+          <div class="display">Nenhum paciente cadastrado ainda</div>
+          <p>Clique em "Novo paciente" para começar o cadastro.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-agenda" class="view">
+      <div class="view-header">
+        <div>
+          <h1>Agenda de atendimentos</h1>
+          <p>Próximos e últimos atendimentos, por ordem de data.</p>
+        </div>
+        <button class="btn btn-primary" onclick="openAppointmentModal()">+ Novo atendimento</button>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr><th>Data</th><th>Horário</th><th>Paciente</th><th>Local</th><th>Status</th><th></th></tr></thead>
+          <tbody id="agendaTableBody"></tbody>
+        </table>
+        <div id="agendaEmpty" class="empty-state" style="display:none;">
+          <div class="display">Nenhum atendimento agendado</div>
+          <p>Cadastre pacientes e marque o primeiro atendimento.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-prontuario" class="view">
+      <div class="view-header">
+        <div>
+          <h1>Prontuário</h1>
+          <p>Selecione um paciente para ver e adicionar registros de evolução.</p>
+        </div>
+      </div>
+      <div class="patient-picker">
+        <select id="prontuarioPatientSelect" onchange="renderProntuario()">
+          <option value="">Selecione o paciente…</option>
+        </select>
+        <button class="btn btn-primary" id="newRecordBtn" style="display:none" onclick="openRecordModal()">+ Novo registro</button>
+      </div>
+      <div id="prontuarioPatientChip"></div>
+      <div id="prontuarioList" style="margin-top:18px;"></div>
+    </section>
+
+    <section id="view-relatorios" class="view">
+      <div class="view-header">
+        <div>
+          <h1>Relatórios</h1>
+          <p>Gere um relatório de evolução do paciente para impressão ou PDF.</p>
+        </div>
+      </div>
+      <div class="card card-pad">
+        <div class="field-row3">
+          <div class="field">
+            <label>Paciente</label>
+            <select id="reportPatientSelect"><option value="">Selecione…</option></select>
+          </div>
+          <div class="field">
+            <label>De</label>
+            <input type="date" id="reportFrom">
+          </div>
+          <div class="field">
+            <label>Até</label>
+            <input type="date" id="reportTo">
+          </div>
+        </div>
+        <div class="doc-actions">
+          <button class="btn btn-primary" onclick="generateReport()">Emitir relatório</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-declaracoes" class="view">
+      <div class="view-header">
+        <div>
+          <h1>Declaração de horas</h1>
+          <p>Declaração de atendimento fisioterapêutico domiciliar, com sua assinatura e CREFITO.</p>
+        </div>
+      </div>
+      <div class="card card-pad">
+        <div class="field-row">
+          <div class="field">
+            <label>Paciente</label>
+            <select id="decPatientSelect"><option value="">Selecione…</option></select>
+          </div>
+          <div class="field">
+            <label>Data do atendimento</label>
+            <input type="date" id="decDate">
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Horário de início</label>
+            <input type="time" id="decStart" value="07:30">
+          </div>
+          <div class="field">
+            <label>Horário de término</label>
+            <input type="time" id="decEnd" value="09:00">
+          </div>
+        </div>
+        <div class="field">
+          <label>Cidade</label>
+          <input type="text" id="decCity" placeholder="Ex.: São Paulo">
+        </div>
+        <div class="doc-actions">
+          <button class="btn btn-primary" onclick="generateDeclaration()">Emitir declaração</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-config" class="view">
+      <div class="view-header">
+        <div>
+          <h1>Configurações</h1>
+          <p>Estes dados aparecem nas declarações e relatórios emitidos.</p>
+        </div>
+      </div>
+      <div class="card card-pad">
+        <div class="field-row">
+          <div class="field">
+            <label>Nome da clínica / consultório</label>
+            <input type="text" id="cfgClinicName" placeholder="Ex.: Fisio Domiciliar">
+          </div>
+          <div class="field">
+            <label>Cidade padrão</label>
+            <input type="text" id="cfgCity" placeholder="Ex.: São Paulo">
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Nome completo da fisioterapeuta</label>
+            <input type="text" id="cfgName" placeholder="Nome que aparece na assinatura">
+          </div>
+          <div class="field">
+            <label>CREFITO</label>
+            <input type="text" id="cfgCrefito" placeholder="Ex.: CREFITO 3 000000-F">
+          </div>
+        </div>
+        <div class="field">
+          <label>Logo (opcional)</label>
+          <div style="display:flex; align-items:center; gap:14px;">
+            <div class="config-logo-preview" id="cfgLogoPreview">
+              <svg width="30" height="30" viewBox="0 0 44 44" fill="none">
+                <path d="M22 5C15 7 10.5 13.5 10.5 21c0 8.5 5.7 15 11.5 17.8C27.8 36 33.5 29.5 33.5 21c0-7.5-4.5-14-11.5-16Z" stroke="#2f5f45" stroke-width="1.8"/>
+                <path d="M11 22h5.2l2.4-6 3.2 11 2.6-7.5 2 2.5h6.6" stroke="#2f5f45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+              </svg>
+            </div>
+            <input type="file" id="cfgLogoInput" accept="image/*" style="max-width:260px;">
+          </div>
+          <div class="hint">Se nenhuma imagem for enviada, o ícone padrão é usado nos documentos.</div>
+        </div>
+        <div class="doc-actions">
+          <button class="btn btn-primary" onclick="saveConfig()">Salvar configurações</button>
+        </div>
+      </div>
+
+      <div class="card card-pad" style="margin-top:20px;">
+        <h3 style="margin:0 0 6px; font-size:17px;">Backup e transferência entre aparelhos</h3>
+        <p style="margin:0 0 16px; font-size:13.5px; color:var(--ink-soft); line-height:1.6;">
+          Os dados ficam salvos apenas neste navegador/aparelho. Para manter o celular e o computador
+          sempre com as mesmas informações, exporte um arquivo de backup no aparelho onde os dados
+          foram atualizados e importe esse arquivo no outro aparelho.
+        </p>
+        <div id="backupMeta" class="hint" style="margin-bottom:14px;"></div>
+        <div class="doc-actions" style="margin-top:0; flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="exportData()">⭳ Exportar arquivo de backup</button>
+          <button class="btn btn-ghost" onclick="document.getElementById('importFileInput').click()">⭱ Importar arquivo de backup</button>
+          <input type="file" id="importFileInput" accept="application/json,.json" style="display:none" onchange="importData(event)">
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div class="modal-backdrop" id="modal-paciente">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="patientModalTitle">Novo paciente</h3>
+      <button class="modal-close" onclick="closeModal('modal-paciente')">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="patientId">
+      <div class="field">
+        <label>Nome completo</label>
+        <input type="text" id="patientNome" placeholder="Nome do paciente">
+      </div>
+      <div class="field">
+        <label>Telefone</label>
+        <input type="text" id="patientTelefone" placeholder="(11) 90000-0000">
+      </div>
+      <div class="field">
+        <label>Endereço</label>
+        <textarea id="patientEndereco" rows="2" placeholder="Rua, número, bairro, cidade"></textarea>
+      </div>
+      <div class="field">
+        <label>Observações (opcional)</label>
+        <textarea id="patientObs" rows="2" placeholder="Diagnóstico, restrições, etc."></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal('modal-paciente')">Cancelar</button>
+      <button class="btn btn-primary" onclick="savePatient()">Salvar paciente</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-atendimento">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="appointmentModalTitle">Novo atendimento</h3>
+      <button class="modal-close" onclick="closeModal('modal-atendimento')">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="appointmentId">
+      <div class="field">
+        <label>Paciente</label>
+        <select id="appointmentPatient"><option value="">Selecione…</option></select>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Data</label>
+          <input type="date" id="appointmentDate">
+        </div>
+        <div class="field">
+          <label>Status</label>
+          <select id="appointmentStatus">
+            <option value="agendado">Agendado</option>
+            <option value="realizado">Realizado</option>
+            <option value="cancelado">Cancelado</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Início</label>
+          <input type="time" id="appointmentStart">
+        </div>
+        <div class="field">
+          <label>Término</label>
+          <input type="time" id="appointmentEnd">
+        </div>
+      </div>
+      <div class="field">
+        <label>Local</label>
+        <input type="text" id="appointmentLocal" placeholder="Endereço do atendimento">
+      </div>
+      <div class="field">
+        <label>Observações (opcional)</label>
+        <textarea id="appointmentObs" rows="2"></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal('modal-atendimento')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveAppointment()">Salvar atendimento</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-registro">
+  <div class="modal modal-wide">
+    <div class="modal-head">
+      <h3 id="recordModalTitle">Novo registro</h3>
+      <button class="modal-close" onclick="closeModal('modal-registro')">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="recordId">
+      <div class="field">
+        <label>Data</label>
+        <input type="date" id="recordDate">
+      </div>
+      <div class="field">
+        <label>Queixa / avaliação</label>
+        <textarea id="recordQueixa" rows="2"></textarea>
+      </div>
+      <div class="field">
+        <label>Procedimentos realizados</label>
+        <textarea id="recordProcedimentos" rows="3"></textarea>
+      </div>
+      <div class="field">
+        <label>Evolução</label>
+        <textarea id="recordEvolucao" rows="3"></textarea>
+      </div>
+      <div class="field">
+        <label>Observações (opcional)</label>
+        <textarea id="recordObs" rows="2"></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal('modal-registro')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveRecord()">Salvar registro</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div id="print-area"></div>
+
+<script>
+const DB_KEY = 'fisio_domiciliar_db_v1';
+function loadDB(){
+  const raw = localStorage.getItem(DB_KEY);
+  if(raw){ try{ return JSON.parse(raw); }catch(e){} }
+  return { patients:[], appointments:[], records:[], config:{ clinicName:'Fisio Domiciliar', city:'', name:'', crefito:'', logo:'' } };
+}
+function saveDB(){ localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+let db = loadDB();
+if(!db.config) db.config = { clinicName:'Fisio Domiciliar', city:'', name:'', crefito:'', logo:'' };
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function esc(s){ return (s||'').toString().replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(()=>t.classList.remove('show'), 2400);
+}
+function fmtDate(iso){
+  if(!iso) return '—';
+  const [y,m,d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+function fmtDateExtenso(iso){
+  if(!iso) return '';
+  const meses = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  const [y,m,d] = iso.split('-').map(Number);
+  return `${d} de ${meses[m-1]} de ${y}`;
+}
+function minutesBetween(start, end){
+  const [sh,sm] = start.split(':').map(Number);
+  const [eh,em] = end.split(':').map(Number);
+  return (eh*60+em) - (sh*60+sm);
+}
+
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('view-'+btn.dataset.view).classList.add('active');
+    if(btn.dataset.view === 'agenda') renderAgenda();
+    if(btn.dataset.view === 'pacientes') renderPatients();
+    if(btn.dataset.view === 'prontuario') refreshPatientSelects();
+    if(btn.dataset.view === 'relatorios') refreshPatientSelects();
+    if(btn.dataset.view === 'declaracoes') refreshPatientSelects();
+    if(btn.dataset.view === 'config') fillConfigForm();
+  });
+});
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-backdrop').forEach(m=>{
+  m.addEventListener('click', e=>{ if(e.target === m) m.classList.remove('open'); });
+});
+
+function openPatientModal(id){
+  document.getElementById('patientModalTitle').textContent = id ? 'Editar paciente' : 'Novo paciente';
+  document.getElementById('patientId').value = id || '';
+  const p = id ? db.patients.find(x=>x.id===id) : null;
+  document.getElementById('patientNome').value = p ? p.nome : '';
+  document.getElementById('patientTelefone').value = p ? p.telefone : '';
+  document.getElementById('patientEndereco').value = p ? p.endereco : '';
+  document.getElementById('patientObs').value = p ? (p.obs||'') : '';
+  document.getElementById('modal-paciente').classList.add('open');
+}
+function savePatient(){
+  const nome = document.getElementById('patientNome').value.trim();
+  if(!nome){ toast('Informe o nome do paciente'); return; }
+  const id = document.getElementById('patientId').value;
+  const data = {
+    nome,
+    telefone: document.getElementById('patientTelefone').value.trim(),
+    endereco: document.getElementById('patientEndereco').value.trim(),
+    obs: document.getElementById('patientObs').value.trim(),
+  };
+  if(id){
+    const p = db.patients.find(x=>x.id===id);
+    Object.assign(p, data);
+  } else {
+    data.id = uid();
+    db.patients.push(data);
+  }
+  saveDB();
+  closeModal('modal-paciente');
+  renderPatients();
+  refreshPatientSelects();
+  toast('Paciente salvo');
+}
+function deletePatient(id){
+  if(!confirm('Remover este paciente? Os atendimentos e registros de prontuário associados também serão removidos.')) return;
+  db.patients = db.patients.filter(p=>p.id!==id);
+  db.appointments = db.appointments.filter(a=>a.patientId!==id);
+  db.records = db.records.filter(r=>r.patientId!==id);
+  saveDB();
+  renderPatients();
+  renderAgenda();
+  refreshPatientSelects();
+  toast('Paciente removido');
+}
+function renderPatients(){
+  const tbody = document.getElementById('patientsTableBody');
+  const empty = document.getElementById('patientsEmpty');
+  tbody.innerHTML = '';
+  if(db.patients.length===0){ empty.style.display='block'; return; }
+  empty.style.display='none';
+  db.patients.slice().sort((a,b)=>a.nome.localeCompare(b.nome)).forEach(p=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><strong>${esc(p.nome)}</strong></td>
+      <td>${esc(p.telefone)||'—'}</td>
+      <td>${esc(p.endereco)||'—'}</td>
+      <td><div class="row-actions">
+        <button class="btn btn-ghost btn-sm" onclick="openPatientModal('${p.id}')">Editar</button>
+        <button class="btn btn-danger btn-sm" onclick="deletePatient('${p.id}')">Remover</button>
+      </div></td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function refreshPatientSelects(){
+  const selects = ['prontuarioPatientSelect','reportPatientSelect','decPatientSelect','appointmentPatient'];
+  const sorted = db.patients.slice().sort((a,b)=>a.nome.localeCompare(b.nome));
+  selects.forEach(id=>{
+    const sel = document.getElementById(id);
+    const current = sel.value;
+    sel.innerHTML = '<option value="">Selecione…</option>' + sorted.map(p=>`<option value="${p.id}">${esc(p.nome)}</option>`).join('');
+    if(sorted.find(p=>p.id===current)) sel.value = current;
+  });
+  if(document.getElementById('view-prontuario').classList.contains('active')) renderProntuario();
+}
+
+function openAppointmentModal(id){
+  refreshPatientSelects();
+  document.getElementById('appointmentModalTitle').textContent = id ? 'Editar atendimento' : 'Novo atendimento';
+  document.getElementById('appointmentId').value = id || '';
+  const a = id ? db.appointments.find(x=>x.id===id) : null;
+  document.getElementById('appointmentPatient').value = a ? a.patientId : '';
+  document.getElementById('appointmentDate').value = a ? a.date : new Date().toISOString().slice(0,10);
+  document.getElementById('appointmentStart').value = a ? a.start : '';
+  document.getElementById('appointmentEnd').value = a ? a.end : '';
+  document.getElementById('appointmentStatus').value = a ? a.status : 'agendado';
+  document.getElementById('appointmentLocal').value = a ? a.local : '';
+  document.getElementById('appointmentObs').value = a ? (a.obs||'') : '';
+  document.getElementById('modal-atendimento').classList.add('open');
+}
+document.getElementById('appointmentPatient').addEventListener('change', function(){
+  const p = db.patients.find(x=>x.id===this.value);
+  if(p && !document.getElementById('appointmentLocal').value){
+    document.getElementById('appointmentLocal').value = p.endereco || '';
+  }
+});
+function saveAppointment(){
+  const patientId = document.getElementById('appointmentPatient').value;
+  const date = document.getElementById('appointmentDate').value;
+  if(!patientId || !date){ toast('Selecione paciente e data'); return; }
+  const id = document.getElementById('appointmentId').value;
+  const data = {
+    patientId, date,
+    start: document.getElementById('appointmentStart').value,
+    end: document.getElementById('appointmentEnd').value,
+    status: document.getElementById('appointmentStatus').value,
+    local: document.getElementById('appointmentLocal').value.trim(),
+    obs: document.getElementById('appointmentObs').value.trim(),
+  };
+  if(id){
+    Object.assign(db.appointments.find(x=>x.id===id), data);
+  } else {
+    data.id = uid();
+    db.appointments.push(data);
+  }
+  saveDB();
+  closeModal('modal-atendimento');
+  renderAgenda();
+  toast('Atendimento salvo');
+}
+function deleteAppointment(id){
+  if(!confirm('Remover este atendimento?')) return;
+  db.appointments = db.appointments.filter(a=>a.id!==id);
+  saveDB();
+  renderAgenda();
+}
+function renderAgenda(){
+  const tbody = document.getElementById('agendaTableBody');
+  const empty = document.getElementById('agendaEmpty');
+  tbody.innerHTML = '';
+  if(db.appointments.length===0){ empty.style.display='block'; return; }
+  empty.style.display='none';
+  const sorted = db.appointments.slice().sort((a,b)=> (a.date+a.start).localeCompare(b.date+b.start));
+  sorted.forEach(a=>{
+    const p = db.patients.find(x=>x.id===a.patientId);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="mono">${fmtDate(a.date)}</td>
+      <td class="mono">${a.start||'—'} – ${a.end||'—'}</td>
+      <td><strong>${esc(p ? p.nome : 'Paciente removido')}</strong></td>
+      <td>${esc(a.local)||'—'}</td>
+      <td><span class="pill pill-${a.status}">${a.status}</span></td>
+      <td><div class="row-actions">
+        <button class="btn btn-ghost btn-sm" onclick="openAppointmentModal('${a.id}')">Editar</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteAppointment('${a.id}')">Remover</button>
+      </div></td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function openRecordModal(id){
+  document.getElementById('recordModalTitle').textContent = id ? 'Editar registro' : 'Novo registro';
+  document.getElementById('recordId').value = id || '';
+  const r = id ? db.records.find(x=>x.id===id) : null;
+  document.getElementById('recordDate').value = r ? r.date : new Date().toISOString().slice(0,10);
+  document.getElementById('recordQueixa').value = r ? r.queixa : '';
+  document.getElementById('recordProcedimentos').value = r ? r.procedimentos : '';
+  document.getElementById('recordEvolucao').value = r ? r.evolucao : '';
+  document.getElementById('recordObs').value = r ? (r.obs||'') : '';
+  document.getElementById('modal-registro').classList.add('open');
+}
+function saveRecord(){
+  const patientId = document.getElementById('prontuarioPatientSelect').value;
+  if(!patientId){ toast('Selecione um paciente primeiro'); return; }
+  const date = document.getElementById('recordDate').value;
+  if(!date){ toast('Informe a data'); return; }
+  const id = document.getElementById('recordId').value;
+  const data = {
+    patientId, date,
+    queixa: document.getElementById('recordQueixa').value.trim(),
+    procedimentos: document.getElementById('recordProcedimentos').value.trim(),
+    evolucao: document.getElementById('recordEvolucao').value.trim(),
+    obs: document.getElementById('recordObs').value.trim(),
+  };
+  if(id){
+    Object.assign(db.records.find(x=>x.id===id), data);
+  } else {
+    data.id = uid();
+    db.records.push(data);
+  }
+  saveDB();
+  closeModal('modal-registro');
+  renderProntuario();
+  toast('Registro salvo');
+}
+function deleteRecord(id){
+  if(!confirm('Remover este registro do prontuário?')) return;
+  db.records = db.records.filter(r=>r.id!==id);
+  saveDB();
+  renderProntuario();
+}
+function renderProntuario(){
+  const patientId = document.getElementById('prontuarioPatientSelect').value;
+  const chip = document.getElementById('prontuarioPatientChip');
+  const list = document.getElementById('prontuarioList');
+  const newBtn = document.getElementById('newRecordBtn');
+  if(!patientId){
+    chip.innerHTML = '';
+    list.innerHTML = '';
+    newBtn.style.display = 'none';
+    return;
+  }
+  newBtn.style.display = 'inline-flex';
+  const p = db.patients.find(x=>x.id===patientId);
+  const initials = p.nome.split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+  chip.innerHTML = `<div class="patient-chip">
+    <div class="initials">${initials}</div>
+    <div class="meta"><strong>${esc(p.nome)}</strong><span>${esc(p.telefone)||'sem telefone'} · ${esc(p.endereco)||'sem endereço'}</span></div>
+  </div>`;
+  const records = db.records.filter(r=>r.patientId===patientId).sort((a,b)=>b.date.localeCompare(a.date));
+  if(records.length===0){
+    list.innerHTML = `<div class="empty-state card"><div class="display">Nenhum registro ainda</div><p>Clique em "Novo registro" para iniciar o prontuário deste paciente.</p></div>`;
+    return;
+  }
+  list.innerHTML = records.map(r=>`
+    <div class="record-item">
+      <div class="rec-date">${fmtDate(r.date)}
+        <span class="row-actions" style="gap:6px;">
+          <button class="btn btn-text btn-sm" onclick="openRecordModal('${r.id}')">Editar</button>
+          <button class="btn btn-text btn-sm" style="color:var(--danger)" onclick="deleteRecord('${r.id}')">Remover</button>
+        </span>
+      </div>
+      ${r.queixa ? `<h4>Queixa / avaliação</h4><p>${esc(r.queixa)}</p>` : ''}
+      ${r.procedimentos ? `<h4>Procedimentos realizados</h4><p>${esc(r.procedimentos)}</p>` : ''}
+      ${r.evolucao ? `<h4>Evolução</h4><p>${esc(r.evolucao)}</p>` : ''}
+      ${r.obs ? `<h4>Observações</h4><p>${esc(r.obs)}</p>` : ''}
+    </div>
+  `).join('');
+}
+
+function fillConfigForm(){
+  document.getElementById('cfgClinicName').value = db.config.clinicName || '';
+  document.getElementById('cfgCity').value = db.config.city || '';
+  document.getElementById('cfgName').value = db.config.name || '';
+  document.getElementById('cfgCrefito').value = db.config.crefito || '';
+  if(db.config.logo){
+    document.getElementById('cfgLogoPreview').innerHTML = `<img src="${db.config.logo}">`;
+  }
+  renderBackupMeta();
+}
+
+function renderBackupMeta(){
+  const el = document.getElementById('backupMeta');
+  if(!el) return;
+  const last = db.meta && db.meta.lastBackupAt;
+  el.textContent = last
+    ? `Último backup exportado: ${new Date(last).toLocaleString('pt-BR')}`
+    : 'Nenhum backup exportado ainda neste aparelho.';
+}
+
+function exportData(){
+  if(!db.meta) db.meta = {};
+  db.meta.lastBackupAt = new Date().toISOString();
+  saveDB();
+  const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const stamp = new Date().toISOString().slice(0,16).replace(/[:T]/g,'-');
+  a.href = url;
+  a.download = `fisio-backup-${stamp}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  renderBackupMeta();
+  toast('Backup exportado');
+}
+
+function importData(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    let parsed;
+    try{
+      parsed = JSON.parse(ev.target.result);
+    } catch(err){
+      toast('Arquivo inválido');
+      return;
+    }
+    if(!parsed || !Array.isArray(parsed.patients)){
+      toast('Este arquivo não é um backup válido');
+      return;
+    }
+    if(!confirm('Importar este backup vai substituir todos os dados salvos neste aparelho pelos dados do arquivo. Deseja continuar?')) {
+      event.target.value = '';
+      return;
+    }
+    db = parsed;
+    if(!db.config) db.config = { clinicName:'Fisio Domiciliar', city:'', name:'', crefito:'', logo:'' };
+    if(!db.meta) db.meta = {};
+    db.meta.lastBackupAt = new Date().toISOString();
+    saveDB();
+    document.getElementById('brandClinicName').textContent = db.config.clinicName || 'Fisio Domiciliar';
+    renderPatients();
+    renderAgenda();
+    refreshPatientSelects();
+    fillConfigForm();
+    event.target.value = '';
+    toast('Backup importado com sucesso');
+  };
+  reader.readAsText(file);
+}
+document.getElementById('cfgLogoInput').addEventListener('change', function(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    db.config.logo = ev.target.result;
+    document.getElementById('cfgLogoPreview').innerHTML = `<img src="${db.config.logo}">`;
+  };
+  reader.readAsDataURL(file);
+});
+function saveConfig(){
+  db.config.clinicName = document.getElementById('cfgClinicName').value.trim() || 'Fisio Domiciliar';
+  db.config.city = document.getElementById('cfgCity').value.trim();
+  db.config.name = document.getElementById('cfgName').value.trim();
+  db.config.crefito = document.getElementById('cfgCrefito').value.trim();
+  saveDB();
+  document.getElementById('brandClinicName').textContent = db.config.clinicName;
+  document.getElementById('decCity').value = db.config.city;
+  toast('Configurações salvas');
+}
+
+function docLogoHTML(){
+  if(db.config.logo){
+    return `<img src="${db.config.logo}" style="width:40px;height:40px;border-radius:9px;object-fit:cover;">`;
+  }
+  return `<svg width="40" height="40" viewBox="0 0 44 44" fill="none">
+    <path d="M22 5C15 7 10.5 13.5 10.5 21c0 8.5 5.7 15 11.5 17.8C27.8 36 33.5 29.5 33.5 21c0-7.5-4.5-14-11.5-16Z" stroke="#2f5f45" stroke-width="1.8"/>
+    <path d="M11 22h5.2l2.4-6 3.2 11 2.6-7.5 2 2.5h6.6" stroke="#2f5f45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </svg>`;
+}
+
+function generateDeclaration(){
+  const patientId = document.getElementById('decPatientSelect').value;
+  const date = document.getElementById('decDate').value;
+  const start = document.getElementById('decStart').value;
+  const end = document.getElementById('decEnd').value;
+  const city = document.getElementById('decCity').value.trim() || db.config.city || '';
+  if(!patientId || !date || !start || !end){ toast('Preencha paciente, data e horários'); return; }
+  const p = db.patients.find(x=>x.id===patientId);
+  const html = `
+    <div class="doc-sheet">
+      <div class="doc-logo-row">
+        ${docLogoHTML()}
+        <div class="doc-clinic-name">${esc(db.config.clinicName || 'Fisio Domiciliar')}</div>
+      </div>
+      <div class="doc-title">Declaração de atendimento fisioterapêutico domiciliar</div>
+      <div class="doc-body">
+        <p>Declaro, para os devidos fins, que ${esc(p ? p.nome : '')} esteve em tratamento de fisioterapia em modalidade domiciliar sob minha responsabilidade profissional na data de ${fmtDate(date)}, com início às ${start} hrs e término às ${end} hrs.</p>
+        <p>${esc(city ? city.toUpperCase() : '')}${city ? ', ' : ''}${fmtDateExtenso(date).toUpperCase()}</p>
+      </div>
+      <div class="doc-sign">
+        <div class="line"></div>
+        <strong>${esc(db.config.name || '')}</strong>
+        <span>${esc(db.config.crefito || '')}</span>
+      </div>
+    </div>`;
+  document.getElementById('print-area').innerHTML = html;
+  window.print();
+}
+
+function generateReport(){
+  const patientId = document.getElementById('reportPatientSelect').value;
+  if(!patientId){ toast('Selecione um paciente'); return; }
+  const from = document.getElementById('reportFrom').value;
+  const to = document.getElementById('reportTo').value;
+  const p = db.patients.find(x=>x.id===patientId);
+  let records = db.records.filter(r=>r.patientId===patientId);
+  if(from) records = records.filter(r=>r.date >= from);
+  if(to) records = records.filter(r=>r.date <= to);
+  records = records.sort((a,b)=>a.date.localeCompare(b.date));
+
+  const entriesHTML = records.length ? records.map(r=>`
+    <div class="doc-report-entry">
+      <div class="rd">${fmtDate(r.date)}</div>
+      ${r.queixa ? `<h5>Queixa / avaliação</h5><p>${esc(r.queixa)}</p>` : ''}
+      ${r.procedimentos ? `<h5>Procedimentos realizados</h5><p>${esc(r.procedimentos)}</p>` : ''}
+      ${r.evolucao ? `<h5>Evolução</h5><p>${esc(r.evolucao)}</p>` : ''}
+    </div>
+  `).join('') : `<p>Nenhum registro de prontuário encontrado no período selecionado.</p>`;
+
+  const periodo = (from || to) ? `Período: ${from ? fmtDate(from) : 'início'} a ${to ? fmtDate(to) : 'hoje'}` : 'Período: histórico completo';
+
+  const html = `
+    <div class="doc-sheet">
+      <div class="doc-logo-row">
+        ${docLogoHTML()}
+        <div class="doc-clinic-name">${esc(db.config.clinicName || 'Fisio Domiciliar')}</div>
+      </div>
+      <div class="doc-title">Relatório de evolução fisioterapêutica</div>
+      <div class="doc-body">
+        <p><strong>Paciente:</strong> ${esc(p.nome)}<br>
+        <strong>Endereço:</strong> ${esc(p.endereco)||'—'}<br>
+        <strong>${esc(periodo)}</strong></p>
+      </div>
+      ${entriesHTML}
+      <div class="doc-sign">
+        <div class="line"></div>
+        <strong>${esc(db.config.name || '')}</strong>
+        <span>${esc(db.config.crefito || '')}</span>
+      </div>
+    </div>`;
+  document.getElementById('print-area').innerHTML = html;
+  window.print();
+}
+
+document.getElementById('brandClinicName').textContent = db.config.clinicName || 'Fisio Domiciliar';
+document.getElementById('appointmentDate').value = new Date().toISOString().slice(0,10);
+document.getElementById('decDate').value = new Date().toISOString().slice(0,10);
+document.getElementById('decCity').value = db.config.city || '';
+renderPatients();
+renderAgenda();
+refreshPatientSelects();
+</script>
+</body>
+</html>
